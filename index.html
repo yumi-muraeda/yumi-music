@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070d1f">
+<meta name="theme-color" content="#0C1426">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,144 +16,151 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="stars" aria-hidden="true"></div>
+<div id="app" data-mtab="left">
 
-<div id="app">
-  <!-- ライブラリ -->
-  <section id="view-library" class="view active">
-    <header class="hero">
-      <h1>YUMI MUSIC</h1>
-      <p class="sub">My Life, My Music</p>
-      <p class="tagline">― 私の心を奏でる音楽 ―</p>
+  <!-- ===== 左：ライブラリ側 ===== -->
+  <div id="left">
+
+    <!-- My Collection / Favorites / Playlists -->
+    <section id="view-library" class="view active">
+      <header class="brand-head">
+        <div class="logo">YUMI MUSIC<span>MY LIFE, MY MUSIC</span></div>
+        <button class="icon-btn" id="btn-settings" aria-label="設定">⚙︎</button>
+      </header>
+      <div class="lib-title">
+        <h2 id="lib-heading">My Collection</h2>
+        <span id="lib-count" class="sub-text"></span>
+      </div>
+      <div class="big-actions" id="lib-actions">
+        <button class="btn gold" id="btn-play-all">▶︎ 全曲再生</button>
+        <button class="btn outline" id="btn-shuffle-all">⤮ シャッフル</button>
+      </div>
+      <div id="list-area"></div>
+      <div class="empty" id="empty-state" hidden>
+        <p>まだ曲がありません</p>
+        <p class="sub-text">「＋ 曲を追加」から、MP3・WAVを選んでください。</p>
+      </div>
+      <button class="btn outline wide" id="btn-add">＋ 曲を追加</button>
+      <input type="file" id="file-input" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav,audio/*" multiple hidden>
+      <footer class="pm-footer">Paper Mindful®</footer>
+    </section>
+
+    <!-- プレイリスト詳細 -->
+    <section id="view-playlist" class="view">
+      <header class="bar">
+        <button class="icon-btn" data-back>‹ 戻る</button>
+        <h2 id="pl-title"></h2>
+        <button class="icon-btn" id="pl-menu">編集</button>
+      </header>
+      <div class="big-actions">
+        <button class="btn gold" id="pl-play">▶︎ 再生</button>
+        <button class="btn outline" id="pl-shuffle">⤮ シャッフル</button>
+      </div>
+      <div id="pl-list"></div>
+      <button class="btn outline wide" id="pl-add-songs">＋ 曲を入れる</button>
+    </section>
+
+    <!-- 曲の情報・編集 -->
+    <section id="view-edit" class="view">
+      <header class="bar">
+        <button class="icon-btn" data-back>‹ 戻る</button>
+        <h2>曲の情報</h2>
+        <button class="icon-btn gold-text" id="edit-save">保存</button>
+      </header>
+      <div class="form">
+        <div class="art-edit">
+          <div class="art big" id="edit-art"></div>
+          <div class="art-buttons">
+            <button class="btn outline small" id="edit-art-pick">ジャケット画像を選ぶ</button>
+            <button class="btn ghost small" id="edit-art-clear">画像を外す</button>
+          </div>
+          <input type="file" id="art-input" accept="image/*" hidden>
+        </div>
+        <label>曲名<input type="text" id="edit-title"></label>
+        <label>制作日（任意）<input type="date" id="edit-date"></label>
+        <label>Lyrics　歌詞<textarea id="edit-lyrics" rows="12" placeholder="歌詞を入力（改行はそのまま残ります）"></textarea></label>
+        <label>Behind the Story　制作秘話<textarea id="edit-story" rows="10" placeholder="曲に込めた思いや制作エピソード"></textarea></label>
+        <button class="btn gold wide" id="edit-save-2">保存する</button>
+        <p class="sub-text" id="edit-file"></p>
+        <button class="btn danger" id="edit-delete">この曲をアプリから削除</button>
+        <p class="sub-text small-note">※ Macやクラウドにある元の音楽ファイルは消えません。</p>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="view-settings" class="view">
+      <header class="bar">
+        <button class="icon-btn" data-back>‹ 戻る</button>
+        <h2>設定</h2>
+        <span></span>
+      </header>
+      <div class="form">
+        <div class="card">
+          <h3>保存状況</h3>
+          <p id="storage-info" class="sub-text">確認中…</p>
+        </div>
+        <div class="card">
+          <h3>バックアップと別の端末への移動</h3>
+          <p class="sub-text">曲名・制作日・歌詞・制作秘話・ジャケット画像・お気に入り・プレイリストを1つのファイルにまとめます。iCloud Driveに保存して、もう一方の端末で読み込んでください。</p>
+          <p class="sub-text">音楽ファイルは含まれません。もう一方の端末でも「＋ 曲を追加」で同じ曲を入れると、自動で結びつきます。</p>
+          <button class="btn outline wide" id="btn-export">バックアップを書き出す</button>
+          <button class="btn outline wide" id="btn-import">バックアップを読み込む</button>
+          <input type="file" id="import-input" accept=".json,application/json" hidden>
+        </div>
+        <div class="card">
+          <h3>このアプリについて</h3>
+          <p class="sub-text">音楽・歌詞・制作秘話はすべてこの端末の中だけに保存されます。インターネット上には送信されません。</p>
+          <p class="sub-text" id="version-info"></p>
+        </div>
+      </div>
+      <footer class="pm-footer">Paper Mindful®</footer>
+    </section>
+  </div>
+
+  <!-- ===== 右：再生画面 ===== -->
+  <section id="view-player">
+    <header class="player-head">
+      <span class="head-side"></span>
+      <div class="logo small">YUMI MUSIC<span>MY LIFE, MY MUSIC</span></div>
+      <button class="icon-btn head-side" id="np-edit" aria-label="曲の情報を編集">✎</button>
     </header>
 
-    <div class="big-actions">
-      <button class="btn gold" id="btn-play-all">▶︎ 全曲再生<small>Play All</small></button>
-      <button class="btn outline" id="btn-shuffle-all">⤮ シャッフル<small>Shuffle</small></button>
-    </div>
-
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="all">全曲<small>All</small></button>
-      <button class="tab" data-tab="fav">お気に入り<small>Favorites</small></button>
-      <button class="tab" data-tab="lists">プレイリスト<small>Playlists</small></button>
+    <nav class="np-tabs" role="tablist">
+      <button class="np-tab active" data-np="now">Now Playing</button>
+      <button class="np-tab" data-np="lyrics">Lyrics</button>
+      <button class="np-tab" data-np="story">Behind the Story</button>
     </nav>
 
-    <div id="list-area"></div>
-
-    <div class="empty" id="empty-state" hidden>
-      <p>まだ曲がありません</p>
-      <p class="muted">下の「＋ 曲を追加」から、MP3・WAVを選んでください。</p>
+    <div class="np-stage">
+      <div class="art huge" id="np-art"></div>
+      <div class="np-text" id="np-text" hidden></div>
     </div>
 
-    <div class="bottom-actions">
-      <button class="btn outline" id="btn-add">＋ 曲を追加<small>Add Songs</small></button>
-      <button class="btn ghost" id="btn-settings">⚙︎ 設定<small>Settings</small></button>
-    </div>
-    <input type="file" id="file-input" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav,audio/*" multiple hidden>
-  </section>
-
-  <!-- プレイリスト詳細 -->
-  <section id="view-playlist" class="view">
-    <header class="bar">
-      <button class="icon-btn" data-back>‹ 戻る</button>
-      <h2 id="pl-title"></h2>
-      <button class="icon-btn" id="pl-menu">編集</button>
-    </header>
-    <div class="big-actions">
-      <button class="btn gold" id="pl-play">▶︎ 再生</button>
-      <button class="btn outline" id="pl-shuffle">⤮ シャッフル</button>
-    </div>
-    <div id="pl-list"></div>
-    <div class="bottom-actions">
-      <button class="btn outline" id="pl-add-songs">＋ 曲を入れる</button>
-    </div>
-  </section>
-
-  <!-- 曲の情報・編集 -->
-  <section id="view-edit" class="view">
-    <header class="bar">
-      <button class="icon-btn" data-back>‹ 戻る</button>
-      <h2>曲の情報<small>Song Details</small></h2>
-      <button class="icon-btn gold-text" id="edit-save">保存</button>
-    </header>
-    <div class="form">
-      <div class="art-edit">
-        <div class="art big" id="edit-art"></div>
-        <div class="art-buttons">
-          <button class="btn outline small" id="edit-art-pick">ジャケット画像を選ぶ</button>
-          <button class="btn ghost small" id="edit-art-clear">画像を外す</button>
-        </div>
-        <input type="file" id="art-input" accept="image/*" hidden>
-      </div>
-      <label>曲名<small>Title</small><input type="text" id="edit-title"></label>
-      <label>制作日<small>Date</small><input type="date" id="edit-date"></label>
-      <label>歌詞<small>Lyrics</small><textarea id="edit-lyrics" rows="10"></textarea></label>
-      <label>曲に込めた思い・制作エピソード<small>Story</small><textarea id="edit-story" rows="8"></textarea></label>
-      <p class="muted" id="edit-file"></p>
-      <button class="btn danger" id="edit-delete">この曲をアプリから削除</button>
-      <p class="muted small-note">※ Macやクラウドにある元の音楽ファイルは消えません。</p>
-    </div>
-  </section>
-
-  <!-- 設定 -->
-  <section id="view-settings" class="view">
-    <header class="bar">
-      <button class="icon-btn" data-back>‹ 戻る</button>
-      <h2>設定<small>Settings</small></h2>
-      <span></span>
-    </header>
-    <div class="form">
-      <div class="card">
-        <h3>保存状況</h3>
-        <p id="storage-info" class="muted">確認中…</p>
-      </div>
-      <div class="card">
-        <h3>端末間の同期（手動）</h3>
-        <p class="muted">曲名・歌詞・エピソード・ジャケット・お気に入り・プレイリストを1つのファイルにまとめます。iCloud Driveに保存して、もう一方の端末で読み込んでください。音楽ファイルは含まれないので、もう一方の端末でも「＋ 曲を追加」で同じ曲を入れてください。</p>
-        <button class="btn outline" id="btn-export">情報を書き出す</button>
-        <button class="btn outline" id="btn-import">情報を読み込む</button>
-        <input type="file" id="import-input" accept=".json,application/json" hidden>
-      </div>
-      <div class="card">
-        <h3>このアプリについて</h3>
-        <p class="muted">音楽・歌詞・エピソードはすべてこの端末の中だけに保存されます。インターネット上には送信されません。</p>
-        <p class="muted" id="version-info"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 再生画面 -->
-  <section id="view-player" class="view player-view">
-    <header class="bar">
-      <button class="icon-btn" data-back>⌄ 閉じる</button>
-      <span class="muted" id="np-context"></span>
-      <button class="icon-btn" id="np-edit">情報</button>
-    </header>
-    <div class="np-art art huge" id="np-art"></div>
     <div class="np-meta">
-      <h2 id="np-title">—</h2>
+      <div class="np-names">
+        <h2 id="np-title">曲を選んでください</h2>
+        <p class="artist">YUMI MURAEDA</p>
+      </div>
       <button class="heart big" id="np-fav" aria-label="お気に入り">♡</button>
     </div>
+
     <div class="progress">
       <input type="range" id="np-seek" min="0" max="1000" value="0" aria-label="再生位置">
       <div class="times"><span id="np-cur">0:00</span><span id="np-dur">0:00</span></div>
     </div>
+
     <div class="controls">
       <button class="ctl" id="np-shuffle" aria-label="シャッフル">⤮</button>
-      <button class="ctl big" id="np-prev" aria-label="前の曲">⏮</button>
+      <button class="ctl" id="np-prev" aria-label="前の曲">⏮</button>
       <button class="ctl play" id="np-play" aria-label="再生">▶︎</button>
-      <button class="ctl big" id="np-next" aria-label="次の曲">⏭</button>
+      <button class="ctl" id="np-next" aria-label="次の曲">⏭</button>
       <button class="ctl" id="np-repeat" aria-label="リピート">↻</button>
     </div>
-    <div class="np-tabs">
-      <button class="tab active" data-np="lyrics">歌詞<small>Lyrics</small></button>
-      <button class="tab" data-np="story">エピソード<small>Story</small></button>
-    </div>
-    <div class="np-text" id="np-text"></div>
+    <p class="np-context sub-text" id="np-context"></p>
   </section>
 </div>
 
-<!-- ミニプレーヤー -->
+<!-- ミニプレーヤー（iPhone） -->
 <div id="mini" hidden>
   <div class="art tiny" id="mini-art"></div>
   <div class="mini-title" id="mini-title"></div>
@@ -161,12 +168,20 @@
   <button class="ctl" id="mini-next" aria-label="次の曲">⏭</button>
 </div>
 
+<!-- 下部ナビゲーション -->
+<nav id="bottom-nav">
+  <button class="nav-btn" data-nav="player"><span class="nav-ic">◉</span>再生</button>
+  <button class="nav-btn active" data-nav="all"><span class="nav-ic">♫</span>全曲</button>
+  <button class="nav-btn" data-nav="fav"><span class="nav-ic">♡</span>お気に入り</button>
+  <button class="nav-btn" data-nav="lists"><span class="nav-ic">☰</span>リスト</button>
+</nav>
+
 <!-- ダイアログ -->
 <div id="sheet" hidden>
   <div class="sheet-body">
     <h3 id="sheet-title"></h3>
     <div id="sheet-content"></div>
-    <button class="btn ghost" id="sheet-close">閉じる</button>
+    <button class="btn ghost wide" id="sheet-close">閉じる</button>
   </div>
 </div>
 <div id="toast" hidden></div>

@@ -1,6 +1,6 @@
 // YUMI MUSIC service worker — caches the app shell only.
 // Music files, lyrics and episodes live in IndexedDB on the device and are never sent anywhere.
-const VERSION = 'yumi-music-v1';
+const VERSION = 'yumi-music-v2';
 const SHELL = [
   './',
   './index.html',

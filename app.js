@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const APP_VERSION = '0.1.0 (試作)';
+const APP_VERSION = '0.2.0';
 
 /* ---------- IndexedDB ---------- */
 const DB_NAME = 'yumi-music';
@@ -63,8 +63,10 @@ const state = {
   currentPlaylist: null,
   editingId: null,
   editArt: undefined, // undefined = unchanged, null = removed, Blob = new
-  npTab: 'lyrics',
+  npTab: 'now',
   viewStack: ['library'],
+  mtab: 'left',          // iPhone: 'left' (lists) or 'player'
+  returnToPlayer: false,
 };
 const urlCache = new Map(); // song id -> object URL (audio)
 const artCache = new Map(); // song id -> object URL (artwork)
@@ -397,19 +399,26 @@ function paintArts(root) {
 function render() {
   const area = $('#list-area');
   const empty = $('#empty-state');
-  document.querySelectorAll('#view-library .tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === state.tab));
-  empty.hidden = state.songs.length > 0 || state.tab === 'lists';
+  const heads = { all: 'My Collection', fav: 'Favorites', lists: 'Playlists' };
+  $('#lib-heading').textContent = heads[state.tab];
+  $('#lib-actions').hidden = state.tab === 'lists';
+  $('#btn-add').hidden = state.tab !== 'all';
+  empty.hidden = state.songs.length > 0 || state.tab !== 'all';
   if (state.tab === 'all') {
+    $('#lib-count').textContent = state.songs.length ? `${state.songs.length}曲` : '';
     area.innerHTML = state.songs.map((s) => rowHTML(s)).join('');
   } else if (state.tab === 'fav') {
     const favs = state.songs.filter((s) => s.fav);
-    area.innerHTML = favs.length ? favs.map((s) => rowHTML(s)).join('') : (state.songs.length ? '<p class="empty muted">♡ を押すと、ここに集まります</p>' : '');
+    $('#lib-count').textContent = favs.length ? `${favs.length}曲` : '';
+    area.innerHTML = favs.length ? favs.map((s) => rowHTML(s)).join('') : '<p class="empty sub-text">♡ を押した曲が、ここに集まります</p>';
   } else {
+    $('#lib-count').textContent = '';
     area.innerHTML = state.playlists.map((p) => `<div class="pl-row" data-pl-open="${p.id}">${esc(p.name)}<span>${p.songIds.length}曲 ›</span></div>`).join('')
-      + '<button class="btn outline pl-new" id="btn-new-pl">＋ 新しいプレイリスト</button>';
+      + '<button class="btn outline wide" id="btn-new-pl">＋ 新しいプレイリスト</button>';
   }
   paintArts(area);
   if (state.currentPlaylist) renderPlaylist();
+  updateNav();
 }
 function renderListHighlights() {
   const cur = state.queue[state.idx];
@@ -427,8 +436,8 @@ function renderPlaylist() {
 function updateNowPlaying() {
   const s = byId(state.queue[state.idx]);
   const mini = $('#mini');
-  if (!s) { mini.hidden = true; $('#np-title').textContent = '—'; return; }
-  mini.hidden = currentView() === 'player';
+  if (!s) { mini.hidden = true; $('#np-title').textContent = '曲を選んでください'; return; }
+  mini.hidden = state.mtab === 'player';
   $('#mini-title').textContent = s.title;
   setArt($('#mini-art'), s);
   $('#np-title').textContent = s.title;
@@ -442,9 +451,20 @@ function updateNowPlaying() {
 }
 function renderNpText() {
   const s = byId(state.queue[state.idx]);
-  document.querySelectorAll('.np-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.np === state.npTab));
-  const txt = s ? (state.npTab === 'lyrics' ? s.lyrics : s.story) : '';
-  $('#np-text').innerHTML = txt ? esc(txt) : `<span class="muted">まだ入っていません。右上の「情報」から入力できます。</span>`;
+  document.querySelectorAll('.np-tab').forEach((t) => t.classList.toggle('active', t.dataset.np === state.npTab));
+  const showText = state.npTab !== 'now';
+  $('#np-art').hidden = showText;
+  const box = $('#np-text');
+  box.hidden = !showText;
+  if (!showText) return;
+  if (!s) { box.innerHTML = '<span class="placeholder">曲を再生すると、ここに表示されます。</span>'; return; }
+  const field = state.npTab === 'lyrics' ? 'lyrics' : 'story';
+  const label = field === 'lyrics' ? '歌詞' : '制作秘話';
+  const txt = s[field];
+  const date = field === 'story' && s.date ? `<span class="np-date">制作日 ${esc(s.date.replace(/-/g, '.'))}</span>` : '';
+  box.innerHTML = date + (txt ? esc(txt) : `<span class="placeholder">${label}はまだ入っていません。</span>`)
+    + `<button class="text-edit" data-edit-field="${field}">✎ ${label}を${txt ? '編集・追記' : '入力'}する</button>`;
+  box.scrollTop = 0;
 }
 function updatePlayButtons() {
   const playing = !audio.paused && state.idx >= 0;
@@ -471,17 +491,39 @@ function updateProgress() {
 
 /* ---------- Views ---------- */
 const currentView = () => state.viewStack[state.viewStack.length - 1];
+function applyView() {
+  const v = currentView();
+  document.querySelectorAll('#left .view').forEach((el) => el.classList.toggle('active', el.id === 'view-' + v));
+  $('#app').dataset.mtab = state.mtab;
+  $('#mini').hidden = state.mtab === 'player' || state.idx < 0 || !byId(state.queue[state.idx]);
+  updateNav();
+}
+function updateNav() {
+  const v = currentView();
+  const active = state.mtab === 'player' && !isWide() ? 'player'
+    : (v === 'library' || v === 'playlist') ? (v === 'playlist' ? 'lists' : state.tab) : '';
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === active));
+}
+const isWide = () => matchMedia('(min-width: 900px)').matches;
 function show(name, push = true) {
+  if (name === 'player') { state.mtab = 'player'; applyView(); window.scrollTo(0, 0); return; }
   if (push && currentView() !== name) state.viewStack.push(name);
-  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
-  $('#mini').hidden = name === 'player' || state.idx < 0 || !byId(state.queue[state.idx]);
+  state.mtab = 'left';
+  applyView();
   window.scrollTo(0, 0);
+  $('#left').scrollTop = 0;
 }
 function back() {
+  const leaving = currentView();
   if (state.viewStack.length > 1) state.viewStack.pop();
-  const v = currentView();
-  if (v === 'library') state.currentPlaylist = null;
-  show(v, false);
+  if (currentView() === 'library') state.currentPlaylist = null;
+  if (leaving === 'edit' && state.returnToPlayer) { state.returnToPlayer = false; show('player'); applyView(); return; }
+  show(currentView(), false);
+}
+function goTab(tab) {
+  if (tab === 'player') { show('player'); return; }
+  state.tab = tab; state.viewStack = ['library']; state.currentPlaylist = null; state.returnToPlayer = false;
+  render(); show('library', false);
 }
 
 /* ---------- Sheets ---------- */
@@ -562,8 +604,9 @@ function playlistMenu() {
 }
 
 /* ---------- Edit ---------- */
-function openEdit(id) {
+function openEdit(id, focusField, fromPlayer = false) {
   const s = byId(id); if (!s) return;
+  state.returnToPlayer = fromPlayer;
   state.editingId = id; state.editArt = undefined;
   $('#edit-title').value = s.title || '';
   $('#edit-date').value = s.date || '';
@@ -572,6 +615,10 @@ function openEdit(id) {
   $('#edit-file').textContent = `元のファイル：${s.fileName}`;
   setArt($('#edit-art'), s);
   show('edit');
+  if (focusField) {
+    const ta = $(focusField === 'lyrics' ? '#edit-lyrics' : '#edit-story');
+    setTimeout(() => { ta.scrollIntoView({ block: 'center' }); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 120);
+  }
 }
 async function saveEdit() {
   const s = byId(state.editingId); if (!s) return;
@@ -681,7 +728,7 @@ function bind() {
     }
   });
 
-  document.querySelectorAll('#view-library .tab').forEach((t) => t.onclick = () => { state.tab = t.dataset.tab; render(); });
+  document.querySelectorAll('.nav-btn').forEach((b) => b.onclick = () => goTab(b.dataset.nav));
   $('#btn-play-all').onclick = () => { playList(state.songs.map((s) => s.id), null, { shuffle: false, context: '全曲' }); if (state.songs.length) show('player'); };
   $('#btn-shuffle-all').onclick = () => { playList(state.songs.map((s) => s.id), null, { shuffle: true, context: '全曲' }); if (state.songs.length) show('player'); };
   $('#btn-add').onclick = () => $('#file-input').click();
@@ -694,6 +741,7 @@ function bind() {
   $('#pl-menu').onclick = playlistMenu;
 
   $('#edit-save').onclick = saveEdit;
+  $('#edit-save-2').onclick = saveEdit;
   $('#edit-art-pick').onclick = () => $('#art-input').click();
   $('#art-input').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = '';
@@ -724,8 +772,13 @@ function bind() {
   $('#np-shuffle').onclick = toggleShuffle;
   $('#np-repeat').onclick = cycleRepeat;
   $('#np-fav').onclick = () => { const id = state.queue[state.idx]; if (id) toggleFav(id); };
-  $('#np-edit').onclick = () => { const id = state.queue[state.idx]; if (id) openEdit(id); };
-  document.querySelectorAll('.np-tabs .tab').forEach((t) => t.onclick = () => { state.npTab = t.dataset.np; renderNpText(); });
+  $('#np-edit').onclick = () => { const id = state.queue[state.idx]; if (id) openEdit(id, null, true); };
+  document.querySelectorAll('.np-tab').forEach((t) => t.onclick = () => { state.npTab = t.dataset.np; renderNpText(); });
+  $('#np-text').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edit-field]'); const id = state.queue[state.idx];
+    if (b && id) openEdit(id, b.dataset.editField, true);
+  });
+  matchMedia('(min-width: 900px)').addEventListener('change', applyView);
 
   const seek = $('#np-seek');
   seek.addEventListener('input', () => {
@@ -767,6 +820,8 @@ async function toggleFav(id) {
   setupMediaSession();
   await loadAll();
   render();
+  applyView();
+  renderNpText();
   updateModeButtons();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
