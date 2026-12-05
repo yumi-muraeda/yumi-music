@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 
 /* ---------- IndexedDB ---------- */
 const DB_NAME = 'yumi-music';
@@ -621,13 +621,15 @@ function openEdit(id, focusField, fromPlayer = false) {
   }
 }
 async function saveEdit() {
-  const s = byId(state.editingId); if (!s) return;
+  const s = byId(state.editingId); if (!s) { toast('曲が見つかりませんでした'); return; }
+  const before = { ...s };
   s.title = $('#edit-title').value.trim() || titleFromName(s.fileName);
   s.date = $('#edit-date').value;
   s.lyrics = $('#edit-lyrics').value;
   s.story = $('#edit-story').value;
   if (state.editArt !== undefined) { dropArt(s.id); s.art = state.editArt; }
-  await updateSong(s);
+  try { await updateSong(s); }
+  catch (e) { Object.assign(s, before); toast('保存できませんでした：' + (e?.message || e), 5000); return; }
   render();
   if (state.queue[state.idx] === s.id) updateNowPlaying();
   toast('保存しました');
@@ -825,6 +827,12 @@ async function toggleFav(id) {
   updateModeButtons();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch((e) => console.warn('SW', e));
+    // When a new version is installed, reload once — but never interrupt music.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded || (!audio.paused && state.idx >= 0)) return;
+      reloaded = true; location.reload();
+    });
   }
 })();
